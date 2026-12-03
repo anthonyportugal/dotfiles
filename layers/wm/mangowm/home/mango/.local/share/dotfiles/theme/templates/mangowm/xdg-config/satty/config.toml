@@ -8,7 +8,6 @@ app-id = "org.satty.satty"
 initial-tool = "brush"
 default-hide-toolbars = false
 focus-toggles-toolbars = false
-default-fill-shapes = false
 copy-command = "wl-copy"
 auto-copy = false
 save-after-copy = false
@@ -17,8 +16,11 @@ actions-on-enter = ["save-to-clipboard", "save-to-file", "exit"]
 actions-on-escape = ["exit"]
 actions-on-right-click = []
 right-click-copy = false
-corner-roundness = 8
 disable-notifications = false
+
+[style]
+fill = false
+corner-radius = 8
 
 [color-palette]
 palette = [
