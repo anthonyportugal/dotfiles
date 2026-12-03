@@ -111,4 +111,11 @@ grep -Fxq 'save_config_on_exit = false' \
 # nvtop sees Intel and NVIDIA GPUs together, which btop may not on a laptop.
 grep -Fxq nvtop "$REPO_ROOT/layers/cli/packages/repo/cli.txt" || fail 'la capa cli no instala nvtop'
 
+# bat 0.27+ suppresses decorations on non-interactive stdout unless forced;
+# fzf previews pipe bat, so every bat preview in fp must pass --decorations=always.
+bat_previews=$(grep -c 'bat --color=always ' "$ALIASES" || true)
+bat_decorated=$(grep -c 'bat --color=always --decorations=always ' "$ALIASES" || true)
+(( bat_previews > 0 && bat_previews == bat_decorated )) || \
+  fail "los previews de bat en fp no fuerzan --decorations=always ($bat_decorated/$bat_previews)"
+
 printf 'PASS: cli tools (eza, zoxide, tealdeer, dust, duf)\n'

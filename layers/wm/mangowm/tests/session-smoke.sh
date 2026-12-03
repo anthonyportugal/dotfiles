@@ -99,6 +99,17 @@ grep -Fxq 'ignore-empty-password' "$first_revision/mangowm/swaylock.conf" || \
   fail 'Swaylock permite passwords vacíos'
 grep -Fq '#f5c2e7' "$first_revision/mangowm/waybar.css" || \
   fail 'Waybar no recibió el acento rosa'
+grep -Eq '^(default-fill-shapes|corner-roundness)[[:space:]]*=' \
+  "$first_revision/mangowm/xdg-config/satty/config.toml" && \
+  fail 'Satty usa claves eliminadas en v0.23.0 bajo [general]'
+awk '
+  /^\[style\][[:space:]]*$/ { in_style = 1; next }
+  /^\[/ { in_style = 0 }
+  in_style && /^fill = false$/ { has_fill = 1 }
+  in_style && /^corner-radius = 8$/ { has_radius = 1 }
+  END { exit !(has_fill && has_radius) }
+' "$first_revision/mangowm/xdg-config/satty/config.toml" || \
+  fail 'Satty no define fill y corner-radius bajo [style]'
 if command -v foot >/dev/null 2>&1; then
   foot --config="$first_revision/mangowm/foot.ini" --check-config || \
     fail 'Foot rechazó el adaptador generado'

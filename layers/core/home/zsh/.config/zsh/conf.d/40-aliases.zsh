@@ -99,14 +99,14 @@ fp() {
           if command -v glow >/dev/null 2>&1; then
             glow -s dark -w "${FZF_PREVIEW_COLUMNS:-80}" {}
           elif command -v bat >/dev/null 2>&1; then
-            bat --color=always --style=numbers,changes --line-range :300 {} 2>/dev/null || head -n 200 {}
+            bat --color=always --decorations=always --style=numbers,changes --line-range :300 {} 2>/dev/null || head -n 200 {}
           else
             head -n 200 {}
           fi
           ;;
         *)
           if command -v bat >/dev/null 2>&1; then
-            bat --color=always --style=numbers,changes --line-range :300 {} 2>/dev/null || head -n 200 {}
+            bat --color=always --decorations=always --style=numbers,changes --line-range :300 {} 2>/dev/null || head -n 200 {}
           else
             head -n 200 {}
           fi
