@@ -127,11 +127,12 @@ Algunas capas nunca forman parte de un perfil y solo se aplican si se piden con 
 
 | Capa / feature | Contenido |
 | :--- | :--- |
-| **`dev`** | Herramientas de desarrollo: Neovim con LazyVim (`nvim`, ver más abajo), `actionlint`, `direnv` (con su hook en zsh), `github-cli`, `hyperfine`, `jq`, `oha`, `shellcheck`, `shfmt`, `xh`; comprobaciones de Docker en doctor. Requiere `cli`. |
+| **`dev`** | Herramientas de desarrollo: Neovim con LazyVim (`nvim`, ver más abajo), `actionlint`, `direnv` (con su hook en zsh), `github-cli`, `hyperfine`, `jq`, `oha`, `shellcheck`, `shfmt`, `xh`; comprobaciones de Docker y Tailscale en doctor. Requiere `cli`. |
 | **`dev-containers`** | Feature de `dev`: `docker`, `docker-compose`, `lazydocker` |
 | **`dev-js`** | Feature de `dev`: `pnpm`, con sus binarios globales en el `PATH` |
 | **`dev-go`** | Feature de `dev`: `go`, `golangci-lint`, `delve` |
 | **`dev-tauri`** | Feature de `dev`: `rustup` y las bibliotecas de sistema de Tauri v2 (`webkit2gtk-4.1`, `libayatana-appindicator`, ...). `rustup` entra en conflicto con el paquete `rust`: desinstale `rust` antes (`sudo pacman -Rns rust`). Tras instalarla, ejecute una vez `rustup default stable`. |
+| **`dev-ops`** | Feature de `dev`: `ansible`, `ansible-lint`, `tailscale` |
 | **`dev-herdr`** | Feature de `dev`: `herdr-bin` desde AUR (requiere un helper de AUR como Shelly, paru o yay), la TUI de herdr para supervisar varios agentes de código en una terminal. |
 
 #### Neovim (LazyVim)
