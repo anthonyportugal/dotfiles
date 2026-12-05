@@ -101,7 +101,7 @@ for package in neovim tree-sitter-cli gcc ripgrep fd unzip; do
   plans_repo_package "$dev_plan" "$package" || fail "la capa dev no planificó $package para Neovim: $dev_plan"
 done
 ! plans_aur_package "$dev_plan" herdr-bin || fail "la capa dev base planificó herdr-bin de AUR: $dev_plan"
-[[ "$dev_plan" != *docker* && "$dev_plan" != *pnpm* ]] || fail "la capa dev planificó features no pedidas: $dev_plan"
+[[ "$dev_plan" != *docker* && "$dev_plan" != *pnpm* && "$dev_plan" != *ansible* && "$dev_plan" != *tailscale* ]] || fail "la capa dev planificó features no pedidas: $dev_plan"
 
 # A feature of an opt-in layer pulls the layer in and adds its packages.
 output=$(plan_packages --profile core --feature dev-containers) || fail "el plan con dev-containers falló: $output"
@@ -120,6 +120,12 @@ for package in rustup webkit2gtk-4.1 base-devel libayatana-appindicator librsvg 
   plans_repo_package "$dev_plan" "$package" || fail "dev-tauri no añadió $package a la capa dev: $output"
 done
 ! plans_repo_package "$dev_plan" golangci-lint || fail "dev-tauri planificó paquetes de dev-go: $dev_plan"
+output=$(plan_packages --profile core --feature dev-ops) || fail "el plan con dev-ops falló: $output"
+dev_plan=$(layer_section "$output" dev)
+for package in ansible ansible-lint tailscale; do
+  plans_repo_package "$dev_plan" "$package" || fail "dev-ops no añadió $package a la capa dev: $output"
+done
+! plans_repo_package "$dev_plan" docker || fail "dev-ops planificó paquetes de dev-containers: $dev_plan"
 # dev-herdr adds an AUR package, so it plans with an AUR backend.
 output=$(plan_packages --profile core --feature dev-herdr --backend shelly) || \
   fail "el plan con dev-herdr falló: $output"
