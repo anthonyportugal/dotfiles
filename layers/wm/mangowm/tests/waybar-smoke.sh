@@ -256,8 +256,8 @@ jq -e '.class == "dnd"' <<< "$out" >/dev/null || fail "la campana no refleja No 
 "$LIB/notifications" dnd
 grep -Fqx 'makoctl mode -t do-not-disturb' "$LOG" || fail "No molestar no alternó el modo de mako: $(<"$LOG")"
 grep -q '^pkill -RTMIN+13 waybar' "$LOG" || fail 'No molestar no refrescó la campana'
-grep -A2 -Fx '[mode=do-not-disturb]' "$MANGO_HOME/.local/share/dotfiles/theme/templates/mangowm/mako.conf" | \
-  grep -Fqx 'invisible=1' || fail 'mako no oculta las notificaciones en No molestar'
+grep -Fqx 'invisible=1' < <(grep -A2 -Fx '[mode=do-not-disturb]' \
+  "$MANGO_HOME/.local/share/dotfiles/theme/templates/mangowm/mako.conf") || fail 'mako no oculta las notificaciones en No molestar'
 
 # Quick settings lists every toggle with its state and runs the chosen one.
 : > "$LOG"
@@ -354,7 +354,7 @@ rm "$FAKE_BIN/mv"
 [[ $(sort -u "$TEST_ROOT/mv.sources" | wc -l) == 2 ]] || \
   fail "dos escritores del contador comparten el temporal: $(<"$TEST_ROOT/mv.sources")"
 jq -e '.text | endswith(" 7")' <<< "$("$LIB/updates" waybar)" >/dev/null || fail 'el recuento no guardó el contador'
-find "$XDG_CACHE_HOME/mangowm" -name 'updates.*' | grep -q . && fail 'quedaron temporales del contador'
+grep -q . < <(find "$XDG_CACHE_HOME/mangowm" -name 'updates.*') && fail 'quedaron temporales del contador'
 
 # The session schedules the check 2 minutes after login and every 3 hours,
 # and refreshes after any pacman transaction (its lock file).
@@ -445,15 +445,15 @@ done
 # urgency is discreet and short.
 MAKO="$MANGO_HOME/.local/share/dotfiles/theme/templates/mangowm/mako.conf"
 section() { awk -v h="[$1]" '$0 == h { on = 1; next } /^\[/ { on = 0 } on' "$MAKO"; }
-section 'category=osd' | grep -Fxq 'anchor=bottom-center' || fail 'el OSD no está abajo al centro'
-section 'category=osd' | grep -Fxq 'progress-color=over {{accent}}' || fail 'la barra del OSD no usa el acento'
-section 'category=osd-muted' | grep -Fxq 'anchor=bottom-center' || fail 'el OSD silenciado no comparte posición'
-section 'category=osd-muted' | grep -q '^progress-color=over {{foreground_disabled}}' || fail 'el OSD silenciado no es tenue'
-section 'mode=do-not-disturb category=osd' | grep -Fxq 'invisible=0' || fail 'No molestar oculta el OSD'
+grep -Fxq 'anchor=bottom-center' < <(section 'category=osd') || fail 'el OSD no está abajo al centro'
+grep -Fxq 'progress-color=over {{accent}}' < <(section 'category=osd') || fail 'la barra del OSD no usa el acento'
+grep -Fxq 'anchor=bottom-center' < <(section 'category=osd-muted') || fail 'el OSD silenciado no comparte posición'
+grep -q '^progress-color=over {{foreground_disabled}}' < <(section 'category=osd-muted') || fail 'el OSD silenciado no es tenue'
+grep -Fxq 'invisible=0' < <(section 'mode=do-not-disturb category=osd') || fail 'No molestar oculta el OSD'
 grep -Fxq 'group-by=app-name,summary' "$MAKO" || fail 'mako no agrupa notificaciones repetidas'
-section 'grouped' | grep -q '%g' || fail 'las notificaciones agrupadas no muestran el contador'
-section 'urgency=low' | grep -q '^default-timeout=' || fail 'la urgencia baja no tiene su propio tiempo'
-section 'urgency=critical' | grep -Fxq 'default-timeout=0' || fail 'las críticas se cierran solas'
+grep -q '%g' < <(section 'grouped') || fail 'las notificaciones agrupadas no muestran el contador'
+grep -q '^default-timeout=' < <(section 'urgency=low') || fail 'la urgencia baja no tiene su propio tiempo'
+grep -Fxq 'default-timeout=0' < <(section 'urgency=critical') || fail 'las críticas se cierran solas'
 # mako parses the config before it claims the bus; with the markers replaced
 # by a color, a parse error is reported before any bus error.
 if command -v mako >/dev/null 2>&1; then

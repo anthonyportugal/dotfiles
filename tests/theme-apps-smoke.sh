@@ -430,8 +430,8 @@ fi
 if command -v bat >/dev/null 2>&1; then
   BAT_CONFIG_DIR="$LINKS/.config/bat" BAT_CACHE_PATH="$TEST_ROOT/bat-cache" bat cache --build >/dev/null || \
     fail "bat no pudo construir la caché con el tema renderizado"
-  BAT_CONFIG_DIR="$LINKS/.config/bat" BAT_CACHE_PATH="$TEST_ROOT/bat-cache" bat --list-themes --color=never | \
-    grep -Fxq dotfiles || fail "bat no lista el tema dotfiles"
+  grep -Fxq dotfiles < <(BAT_CONFIG_DIR="$LINKS/.config/bat" BAT_CACHE_PATH="$TEST_ROOT/bat-cache" \
+    bat --list-themes --color=never) || fail "bat no lista el tema dotfiles"
 fi
 
 # The bat render hook rebuilds the cache whenever a revision is promoted
@@ -536,8 +536,8 @@ if command -v bat >/dev/null 2>&1; then
   render_in catppuccin-mocha-mauve "$REAL" >/dev/null
   [[ -e "$REAL/.cache/bat/themes.bin" && ! "$REAL/.config/bat/themes/dotfiles.tmTheme" -nt "$REAL/.cache/bat/themes.bin" ]] || \
     fail "render dejó la caché real de bat más vieja que el tmTheme"
-  BAT_CONFIG_DIR="$REAL/.config/bat" BAT_CACHE_PATH="$REAL/.cache/bat" bat --list-themes --color=never | \
-    grep -Fxq dotfiles || fail "bat no lista el tema dotfiles tras un render"
+  grep -Fxq dotfiles < <(BAT_CONFIG_DIR="$REAL/.config/bat" BAT_CACHE_PATH="$REAL/.cache/bat" \
+    bat --list-themes --color=never) || fail "bat no lista el tema dotfiles tras un render"
 fi
 
 # starship has no include: its render hook writes starship.toml with the

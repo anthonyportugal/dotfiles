@@ -106,7 +106,7 @@ done
 (( others == 0 )) || fail "list devolvió temas inesperados: ${listed[*]}"
 for flavor in "${FLAVORS[@]}"; do
   for pigment in "${PIGMENTS[@]}"; do
-    printf '%s\n' "${listed[@]}" | grep -Fxq "sanctuary-$flavor-$pigment" || \
+    grep -Fxq "sanctuary-$flavor-$pigment" < <(printf '%s\n' "${listed[@]}") || \
       fail "list no incluye sanctuary-$flavor-$pigment"
   done
 done

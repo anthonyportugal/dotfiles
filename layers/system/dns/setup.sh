@@ -157,7 +157,7 @@ if [[ "${CHECK_ONLY}" == true ]]; then
     # Check resolvectl runtime status if available
     if command -v resolvectl >/dev/null 2>&1; then
         log_info "Querying runtime resolvectl protocols..."
-        if resolvectl status 2>/dev/null | grep -q "+DNSOverTLS"; then
+        if grep -q "+DNSOverTLS" < <(resolvectl status 2>/dev/null); then
             log_success "Runtime DNS-over-TLS (+DNSOverTLS) is ACTIVE"
         else
             log_info "Runtime DNS-over-TLS is not currently active (-DNSOverTLS)"
@@ -324,7 +324,7 @@ fi
 # Verify active status
 if command -v resolvectl >/dev/null 2>&1; then
     log_info "Verifying runtime DNS-over-TLS status..."
-    if resolvectl status 2>/dev/null | grep -q "+DNSOverTLS"; then
+    if grep -q "+DNSOverTLS" < <(resolvectl status 2>/dev/null); then
         log_success "DNS-over-TLS is confirmed ACTIVE (+DNSOverTLS)"
     else
         log_info "Configuration loaded. Active interfaces may take a moment to refresh."

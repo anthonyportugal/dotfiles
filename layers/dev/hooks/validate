@@ -18,7 +18,7 @@ source "$DOTFILES_LIB/core.sh"
 check_docker() {
   command_exists docker || return 0
   target_is_current_home || return 0
-  if ! id -nG 2>/dev/null | grep -qw docker; then
+  if ! grep -qw docker < <(id -nG 2>/dev/null); then
     warn "$(_t "the current user is not in the docker group; run: sudo usermod -aG docker \$USER" \
       "el usuario actual no pertenece al grupo docker; ejecute: sudo usermod -aG docker \$USER")"
   fi

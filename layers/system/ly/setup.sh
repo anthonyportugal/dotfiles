@@ -160,7 +160,7 @@ find_ly_service() {
 
     # Check if any unit file exists
     for unit in "${units[@]}"; do
-        if systemctl list-unit-files "${unit}" 2>/dev/null | grep -q "${unit}"; then
+        if grep -q "${unit}" < <(systemctl list-unit-files "${unit}" 2>/dev/null); then
             echo "${unit} (available, disabled)"
             return 0
         fi

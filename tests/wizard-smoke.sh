@@ -40,7 +40,7 @@ for option in --agent-harness --harness --agent-harness-path=x --harness-path=x;
   (( status == 2 )) || fail "$option no fue rechazado como error de uso (salida $status)"
   [[ "$output" == *'proyecto independiente'* ]] || fail "$option no explicó que agent-harness es independiente: $output"
 done
-"$DOTFILES" help | grep -q -- '--agent-harness' && fail "la ayuda sigue documentando --agent-harness"
+grep -q -- '--agent-harness' < <("$DOTFILES" help) && fail "la ayuda sigue documentando --agent-harness"
 
 # 1. Test multi-WM integration via bootstrap flags
 "$DOTFILES" bootstrap --profile core --stow-only --target "$TARGET_DIR" \

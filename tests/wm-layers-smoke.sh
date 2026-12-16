@@ -90,13 +90,13 @@ check_wm_lifecycle() {
   grep -qx 'PROFILE="core"' "$receipt" || fail "$wm: el recibo no guardó PROFILE=core"
   wm_run doctor --stow-only --target "$target" --wm "$wm" > "$out-doctor-receipt.out" || \
     fail "$wm: doctor sin --wm-profile falló al reutilizar el recibo"
-  layer_section "$out-doctor-receipt.out" "wm/$wm" | grep -Eq 'Perfil:[[:space:]]+core' || \
+  grep -Eq 'Perfil:[[:space:]]+core' < <(layer_section "$out-doctor-receipt.out" "wm/$wm") || \
     fail "$wm: doctor no reutilizó el perfil core del recibo"
   wm_run bootstrap --stow-only --target "$target" --wm "$wm" > "$out-bootstrap-receipt.out"
-  layer_section "$out-bootstrap-receipt.out" "wm/$wm" | grep -Eq 'Perfil:[[:space:]]+core' || \
+  grep -Eq 'Perfil:[[:space:]]+core' < <(layer_section "$out-bootstrap-receipt.out" "wm/$wm") || \
     fail "$wm: bootstrap no reutilizó el perfil core del recibo"
   wm_run bootstrap --stow-only --target "$target" --wm "$wm" --wm-profile desktop > "$out-bootstrap-desktop.out"
-  layer_section "$out-bootstrap-desktop.out" "wm/$wm" | grep -Eq 'Perfil:[[:space:]]+desktop' || \
+  grep -Eq 'Perfil:[[:space:]]+desktop' < <(layer_section "$out-bootstrap-desktop.out" "wm/$wm") || \
     fail "$wm: --wm-profile desktop no sobreescribió el recibo en bootstrap"
 
   # Idempotence.
@@ -198,7 +198,7 @@ PATH="$FAKE_BIN:/usr/bin" "$DOTFILES" bootstrap --profile core --feature yazi-ex
   --packages-only --platform arch > "$TEST_ROOT/feature-core.out" 2>&1 || fail "core + yazi-extras falló"
 grep -q 'La feature yazi-extras requiere la capa cli; se aplica cli en lugar de core' "$TEST_ROOT/feature-core.out" || \
   fail "core + yazi-extras no explicó que sube el perfil a cli"
-layer_section "$TEST_ROOT/feature-core.out" cli | grep -Eq 'Paquetes repo:.*ripgrep' || \
+grep -Eq 'Paquetes repo:.*ripgrep' < <(layer_section "$TEST_ROOT/feature-core.out" cli) || \
   fail "core + yazi-extras no instaló los paquetes de la feature"
 
 printf 'OK: capas de WM validadas a través de bin/dotfiles (recibos, perfiles, colisiones, unlink y backends)\n'
