@@ -14,7 +14,7 @@ refresh_waybar() {
 
 is_dnd() {
   command -v makoctl >/dev/null 2>&1 || return 1
-  makoctl mode 2>/dev/null | grep -Fqx "$DND_MODE"
+  grep -Fqx "$DND_MODE" < <(makoctl mode 2>/dev/null)
 }
 
 waybar_json() {

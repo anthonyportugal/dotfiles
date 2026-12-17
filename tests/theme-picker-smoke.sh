@@ -165,7 +165,7 @@ mango_menu 'esc' || fail 'Esc en el primer nivel no salió con 0'
 [[ "$(icons 1)" == "$STATE/swatches/catppuccin-mocha-pink.svg"$'\n'"$STATE/swatches/sanctuary-compline-amber.svg" ]] || \
   fail "iconos de familia: $(icons 1)"
 check_icons 1
-call_args 1 | grep -qx -- '--prompt=Tema ❯ ' || fail "prompt de familias: $(call_args 1)"
+grep -qx -- '--prompt=Tema ❯ ' < <(call_args 1) || fail "prompt de familias: $(call_args 1)"
 [[ -z "$(selected)" ]] || fail 'Esc aplicó un tema'
 
 # Catppuccin has one flavour (mocha): its accents come next, and Esc there
@@ -173,13 +173,13 @@ call_args 1 | grep -qx -- '--prompt=Tema ❯ ' || fail "prompt de familias: $(ca
 mango_menu '1 esc esc'
 (( $(calls) == 3 )) || fail "Catppuccin, Esc, Esc abrió $(calls) menús"
 (( $(labels 2 | wc -l) == 14 )) || fail "acentos de Catppuccin: $(labels 2 | wc -l)"
-labels 2 | grep -qx 'Pink  (actual)' || fail "Pink sin marca de activo: $(labels 2)"
-labels 2 | grep -qx 'Rosewater' || fail 'falta Rosewater'
+grep -qx 'Pink  (actual)' < <(labels 2) || fail "Pink sin marca de activo: $(labels 2)"
+grep -qx 'Rosewater' < <(labels 2) || fail 'falta Rosewater'
 (( $(labels 2 | grep -c 'actual') == 1 )) || fail 'más de un acento marcado'
 check_icons 2
 [[ "$(icons 2 | head -1)" == "$STATE/swatches/catppuccin-mocha-blue.svg" ]] || \
   fail "icono del primer acento: $(icons 2 | head -1)"
-call_args 2 | grep -qx -- '--prompt=Catppuccin · Mocha ❯ ' || fail "prompt de acentos: $(call_args 2)"
+grep -qx -- '--prompt=Catppuccin · Mocha ❯ ' < <(call_args 2) || fail "prompt de acentos: $(call_args 2)"
 [[ "$(labels 3)" == "$(labels 1)" ]] || fail 'Esc en los acentos no volvió a las familias'
 [[ -z "$(selected)" ]] || fail 'Esc aplicó un tema'
 
@@ -188,7 +188,7 @@ mango_menu '2 1 esc esc esc'
 (( $(calls) == 5 )) || fail "Sanctuary → Compline → Esc ×3 abrió $(calls) menús"
 [[ "$(labels 2)" == $'Compline\nMatins\nVespers' ]] || fail "flavours: $(labels 2)"
 check_icons 2
-call_args 2 | grep -qx -- '--prompt=Sanctuary ❯ ' || fail "prompt de flavours: $(call_args 2)"
+grep -qx -- '--prompt=Sanctuary ❯ ' < <(call_args 2) || fail "prompt de flavours: $(call_args 2)"
 [[ "$(labels 3)" == $'Amber\nAmethyst\nAzure\nCobalt\nEmber\nGilt\nIndigo\nMurrey\nRose\nRuby\nVerdure\nViridian' ]] || \
   fail "acentos de Compline: $(labels 3)"
 check_icons 3
@@ -221,10 +221,10 @@ bspwm_menu 'esc' || fail 'Esc en el primer nivel de rofi no salió con 0'
 (( $(calls) == 1 )) || fail "Esc en rofi abrió $(calls) menús"
 [[ "$(labels 1)" == $'Catppuccin  (actual)\nSanctuary' ]] || fail "familias en rofi: $(labels 1)"
 check_icons 1
-call_args 1 | grep -qx -- '-dmenu' || fail 'rofi sin -dmenu'
-call_args 1 | grep -qx 'Tema ❯' || fail "prompt de rofi: $(call_args 1)"
-call_args 1 | grep -q 'show-icons: true' || fail 'rofi sin iconos'
-call_args 1 | grep -Fqx -- "@import \"$STATE/current/bspwm/rofi-colors.rasi\"" || \
+grep -qx -- '-dmenu' < <(call_args 1) || fail 'rofi sin -dmenu'
+grep -qx 'Tema ❯' < <(call_args 1) || fail "prompt de rofi: $(call_args 1)"
+grep -q 'show-icons: true' < <(call_args 1) || fail 'rofi sin iconos'
+grep -Fqx -- "@import \"$STATE/current/bspwm/rofi-colors.rasi\"" < <(call_args 1) || \
   fail 'rofi no importó los colores del tema renderizado'
 grep -q 'catppuccin-mocha-' "$BSPWM_CONFIG/scripts/bspwm-theme" && \
   fail 'bspwm-theme conserva la lista fija de acentos'
@@ -232,9 +232,9 @@ grep -q 'catppuccin-mocha-' "$BSPWM_CONFIG/scripts/bspwm-theme" && \
 bspwm_menu '1 esc esc'
 (( $(calls) == 3 )) || fail "rofi: Catppuccin, Esc, Esc abrió $(calls) menús"
 (( $(labels 2 | wc -l) == 14 )) || fail "acentos de Catppuccin en rofi: $(labels 2 | wc -l)"
-labels 2 | grep -qx 'Pink  (actual)' || fail 'Pink sin marca de activo en rofi'
+grep -qx 'Pink  (actual)' < <(labels 2) || fail 'Pink sin marca de activo en rofi'
 check_icons 2
-call_args 2 | grep -qx 'Catppuccin · Mocha ❯' || fail "prompt de acentos en rofi: $(call_args 2)"
+grep -qx 'Catppuccin · Mocha ❯' < <(call_args 2) || fail "prompt de acentos en rofi: $(call_args 2)"
 [[ "$(labels 3)" == "$(labels 1)" ]] || fail 'Esc en rofi no volvió a las familias'
 
 bspwm_menu '2 1 esc esc esc'
@@ -299,8 +299,8 @@ grep -q $'^catppuccin-mocha-pink\t.*Catppuccin · Mocha · Pink  (actual)$' "$PI
 (( $(grep -c '(actual)' "$PICKER_DIR/1.in") == 1 )) || fail 'pick marcó más de un tema'
 grep -q $'^sanctuary-matins-gilt\t.*Sanctuary · Matins · Gilt$' "$PICKER_DIR/1.in" || \
   fail 'pick sin etiqueta legible para Sanctuary'
-call_args 1 | grep -qx -- "--preview=$ENGINE preview {1}" || fail "pick sin vista previa: $(call_args 1)"
-call_args 1 | grep -qx -- '--with-nth=2' || fail 'pick muestra el id además de la etiqueta'
+grep -qx -- "--preview=$ENGINE preview {1}" < <(call_args 1) || fail "pick sin vista previa: $(call_args 1)"
+grep -qx -- '--with-nth=2' < <(call_args 1) || fail 'pick muestra el id además de la etiqueta'
 [[ -z "$(selected)" ]] || fail 'Esc en pick aplicó un tema'
 pick_in_tty '20' >/dev/null || fail 'Enter en pick falló'
 chosen=$(sed -n 20p "$PICKER_DIR/1.in" | cut -f1)

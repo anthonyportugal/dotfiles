@@ -10,7 +10,7 @@ clear_and_exit() {
 command -v playerctl >/dev/null 2>&1 || clear_and_exit
 
 # Si no hay ningún reproductor activo registrado en MPRIS, limpiar y salir.
-if ! playerctl -l 2>/dev/null | grep -q .; then
+if ! grep -q . < <(playerctl -l 2>/dev/null); then
   clear_and_exit
 fi
 

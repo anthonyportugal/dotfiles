@@ -57,7 +57,7 @@ expected=(-n "$dir/b2.JPG" "$dir/a.png" "$dir/b2.JPG" "$dir/b10.jpeg" "$dir/c.we
 run "$dir/raw.unknown"
 [[ "${args[0]}" == -n && "${args[1]}" == "$dir/raw.unknown" ]] || \
   fail "no empezó en el archivo abierto: ${args[*]}"
-printf '%s\n' "${args[@]:2}" | grep -qxF -- "$dir/raw.unknown" || \
+grep -qxF -- "$dir/raw.unknown" < <(printf '%s\n' "${args[@]:2}") || \
   fail 'el archivo abierto no está en la lista'
 
 # 3. Several paths, or none, reach imv unchanged.
@@ -100,7 +100,7 @@ for type in $entry_types; do
   extension=${extension%+xml}
   touch -- "$dir/format.$extension"
   run "$dir/a.png"
-  printf '%s\n' "${args[@]}" | grep -qxF -- "$dir/format.$extension" || \
+  grep -qxF -- "$dir/format.$extension" < <(printf '%s\n' "${args[@]}") || \
     fail "imv-folder no lista archivos .$extension ($type)"
   rm -- "$dir/format.$extension"
 done

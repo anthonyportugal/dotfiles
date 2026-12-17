@@ -181,7 +181,7 @@ mkdir -p "$H3"
 FAKE_REPO="$TEST_ROOT/repo"
 mkdir -p "$FAKE_REPO/bin" "$FAKE_REPO/themes/palettes"
 cp "$ENGINE" "$FAKE_REPO/bin/dotfiles-theme"
-cp -r "$REPO_ROOT/themes/templates" "$FAKE_REPO/themes/"
+cp -R "$REPO_ROOT/themes/templates" "$FAKE_REPO/themes/"
 sed 's/^accent=#f5c2e7$/accent=#F5C2E7/' "$REPO_ROOT/themes/palettes/catppuccin-mocha-pink.conf" \
   > "$FAKE_REPO/themes/palettes/catppuccin-mocha-pink.conf"
 grep -Fxq 'accent=#F5C2E7' "$FAKE_REPO/themes/palettes/catppuccin-mocha-pink.conf" || fail "no se preparó la paleta en mayúsculas"

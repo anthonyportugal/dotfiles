@@ -78,11 +78,11 @@ HOME="$TARGET_DIR" PATH="$FAKE_BIN:/usr/bin" \
 # pública → privada → local sin introducir una identidad.
 PUBLIC_GIT_CONFIG="$TARGET_DIR/.config/git/config"
 [[ -L "$PUBLIC_GIT_CONFIG" ]] || fail "core no instaló la configuración Git"
-HOME="$TARGET_DIR" XDG_CONFIG_HOME="$TARGET_DIR/.config" \
-  git config --global --get init.defaultBranch | grep -qx main || \
+grep -qx main < <(HOME="$TARGET_DIR" XDG_CONFIG_HOME="$TARGET_DIR/.config" \
+  git config --global --get init.defaultBranch) || \
   fail "Git no cargó el default público"
-HOME="$TARGET_DIR" XDG_CONFIG_HOME="$TARGET_DIR/.config" \
-  git config --global --get user.useConfigOnly | grep -qx true || \
+grep -qx true < <(HOME="$TARGET_DIR" XDG_CONFIG_HOME="$TARGET_DIR/.config" \
+  git config --global --get user.useConfigOnly) || \
   fail "Git público no activó el modo fail-closed"
 if HOME="$TARGET_DIR" XDG_CONFIG_HOME="$TARGET_DIR/.config" \
     git config --global --get user.email >/dev/null 2>&1; then

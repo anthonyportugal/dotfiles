@@ -338,9 +338,9 @@ done
 status=0
 output=$("$DOTFILES" install < /dev/null 2>&1) || status=$?
 (( status == 2 )) || fail "'dotfiles install' terminó con $status en vez de 2: $output"
-"$DOTFILES" completion zsh | grep -q "'bootstrap:" || fail "la completion zsh no ofrece bootstrap"
-"$DOTFILES" completion zsh | grep -q "'completion:" || fail "la completion zsh no ofrece completion"
-if "$DOTFILES" completion bash | grep -qw install; then
+grep -q "'bootstrap:" < <("$DOTFILES" completion zsh) || fail "la completion zsh no ofrece bootstrap"
+grep -q "'completion:" < <("$DOTFILES" completion zsh) || fail "la completion zsh no ofrece completion"
+if grep -qw install < <("$DOTFILES" completion bash); then
   fail "la completion bash ofrece install"
 fi
 
