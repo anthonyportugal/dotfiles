@@ -197,6 +197,13 @@ mangowm_menu() {
   printf '%s\n' "${values[index]}"
 }
 
+mangowm_is_idle_inhibited() {
+  local state_file
+
+  state_file="$(mangowm_runtime_dir)/idle-inhibit.state"
+  [[ -f "$state_file" ]] && [[ "$(<"$state_file")" == "on" ]]
+}
+
 mangowm_is_media_active() {
   if command -v playerctl >/dev/null 2>&1 && [[ "$(playerctl status 2>/dev/null || true)" == "Playing" ]]; then
     return 0

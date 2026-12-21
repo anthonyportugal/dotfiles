@@ -151,7 +151,7 @@ shellcheck -x "${shell_files[@]}"
 for command_name in \
   blueman-manager bluetui brightnessctl dbus-update-activation-environment foot fuzzel gammastep grim magick mako \
   mango mmsg notify-send pgrep pkill playerctl powerprofilesctl satty slurp \
-  swaybg swayidle systemctl systemd-run waybar wf-recorder wl-copy wlogout \
+  swaybg swayidle systemctl systemd-run waybar wf-recorder wl-copy wlogout wlopm \
   overskride rfkill wpctl xdg-open xdg-user-dir; do
   case "$command_name" in
     systemctl|systemd-run|dbus-update-activation-environment)
@@ -201,6 +201,57 @@ kill -0 "$LOCK_PID" 2>/dev/null || fail 'el lock salió antes de estar activo'
 "$TARGET/.local/lib/mangowm/lock"
 [[ $(grep -c '^swaylock ' "$LOG") == 1 ]] || fail 'el wrapper duplicó Swaylock'
 
+# Manual idle inhibition suppresses idle lock and screen-off, but never stops
+# swayidle (so before-sleep still fires) and never suppresses an explicit lock.
+kill "$LOCK_PID" 2>/dev/null || true
+wait "$LOCK_PID" 2>/dev/null || true
+rm -f "$RUNTIME/mangowm/swaylock.pid"
+
+[[ $("$TARGET/.local/lib/mangowm/idle-inhibit" status) == active ]] || \
+  fail 'idle-inhibit no inició en estado active sin archivo de estado'
+log_lines=$(wc -l < "$LOG")
+"$TARGET/.local/lib/mangowm/idle-inhibit" toggle
+idle_log=$(tail -n +"$((log_lines + 1))" "$LOG")
+if grep -q '^systemctl --user stop mangowm-swayidle' <<< "$idle_log"; then
+  fail "idle-inhibit detuvo mangowm-swayidle y desactivó before-sleep: $idle_log"
+fi
+[[ $("$TARGET/.local/lib/mangowm/idle-inhibit" status) == inhibited ]] || \
+  fail 'idle-inhibit no reportó el estado inhibited'
+
+log_lines=$(wc -l < "$LOG")
+"$TARGET/.local/lib/mangowm/lock" --idle
+"$TARGET/.local/lib/mangowm/screen-off"
+idle_log=$(tail -n +"$((log_lines + 1))" "$LOG")
+if grep -qE '^(swaylock|wlopm --off) ' <<< "$idle_log"; then
+  fail "con inhibidor activo se ejecutó bloqueo o apagado por inactividad: $idle_log"
+fi
+
+log_lines=$(wc -l < "$LOG")
+"$TARGET/.local/lib/mangowm/lock"
+read -r LOCK_PID < "$RUNTIME/mangowm/swaylock.pid"
+kill -0 "$LOCK_PID" 2>/dev/null || fail 'el bloqueo explícito no inició con el inhibidor activo'
+idle_log=$(tail -n +"$((log_lines + 1))" "$LOG")
+grep -q '^swaylock ' <<< "$idle_log" || \
+  fail "con inhibidor activo no se ejecutó el bloqueo explícito (before-sleep/Super+L): $idle_log"
+kill "$LOCK_PID" 2>/dev/null || true
+wait "$LOCK_PID" 2>/dev/null || true
+rm -f "$RUNTIME/mangowm/swaylock.pid"
+
+"$TARGET/.local/lib/mangowm/idle-inhibit" toggle
+[[ $("$TARGET/.local/lib/mangowm/idle-inhibit" status) == active ]] || \
+  fail 'idle-inhibit no volvió al estado active al desactivarlo'
+log_lines=$(wc -l < "$LOG")
+"$TARGET/.local/lib/mangowm/lock" --idle
+read -r LOCK_PID < "$RUNTIME/mangowm/swaylock.pid"
+kill -0 "$LOCK_PID" 2>/dev/null || fail 'lock --idle no inició tras desactivar el inhibidor'
+"$TARGET/.local/lib/mangowm/screen-off"
+idle_log=$(tail -n +"$((log_lines + 1))" "$LOG")
+grep -q '^swaylock ' <<< "$idle_log" || fail "lock --idle no lanzó swaylock tras desactivar el inhibidor: $idle_log"
+grep -q '^wlopm --off' <<< "$idle_log" || fail "screen-off no apagó la pantalla tras desactivar el inhibidor: $idle_log"
+kill "$LOCK_PID" 2>/dev/null || true
+wait "$LOCK_PID" 2>/dev/null || true
+rm -f "$RUNTIME/mangowm/swaylock.pid"
+
 "$TARGET/.local/lib/mangowm/screenshot" region
 "$TARGET/.local/lib/mangowm/screenshot" clipboard
 "$TARGET/.local/lib/mangowm/screenshot" annotate
@@ -224,11 +275,15 @@ grep -q '^wl-copy .*--type.*text/plain' "$LOG" || fail 'el color no llegó al cl
 
 
 "$TARGET/.local/lib/mangowm/night-light" on
+log_lines=$(wc -l < "$LOG")
 "$TARGET/.local/lib/mangowm/night-light" off
-grep -q '^pkill .*gammastep' "$LOG" || \
-  fail 'night-light no invocó pkill para gammastep'
-grep -q '^pkill .*waybar' "$LOG" || \
-  fail 'night-light no refrescó waybar mediante señal'
+night_off_log=$(tail -n +"$((log_lines + 1))" "$LOG")
+grep -q '^pkill .*gammastep' <<< "$night_off_log" || \
+  fail "night-light off no invocó pkill para gammastep: $night_off_log"
+grep -q '^gammastep -x ' <<< "$night_off_log" || \
+  fail "night-light off no reseteó la rampa con gammastep -x: $night_off_log"
+grep -q '^pkill .*waybar' <<< "$night_off_log" || \
+  fail "night-light off no refrescó waybar mediante señal: $night_off_log"
 # The Waybar bluetooth icon stays native; a click opens bluetui in the
 # floating terminal through the terminal helper.
 waybar_modules="$TARGET/.config/waybar/modules.json"
