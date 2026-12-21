@@ -37,7 +37,14 @@ enable() {
 }
 
 disable() {
-  pkill -x gammastep 2>/dev/null || true
+  if pkill -x gammastep 2>/dev/null; then
+    sleep 0.05
+  fi
+  # On Wayland wlr-gamma-control keeps gammastep -x running until signaled; a
+  # brief run clears any gamma ramp retained after output recreation on resume.
+  if command -v gammastep >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
+    timeout 0.3s gammastep -x >/dev/null 2>&1 || true
+  fi
   rm -f "$state_file"
   mangowm_notify_replace night-light low 'Luz nocturna desactivada'
   refresh_waybar

@@ -275,11 +275,15 @@ grep -q '^wl-copy .*--type.*text/plain' "$LOG" || fail 'el color no llegó al cl
 
 
 "$TARGET/.local/lib/mangowm/night-light" on
+log_lines=$(wc -l < "$LOG")
 "$TARGET/.local/lib/mangowm/night-light" off
-grep -q '^pkill .*gammastep' "$LOG" || \
-  fail 'night-light no invocó pkill para gammastep'
-grep -q '^pkill .*waybar' "$LOG" || \
-  fail 'night-light no refrescó waybar mediante señal'
+night_off_log=$(tail -n +"$((log_lines + 1))" "$LOG")
+grep -q '^pkill .*gammastep' <<< "$night_off_log" || \
+  fail "night-light off no invocó pkill para gammastep: $night_off_log"
+grep -q '^gammastep -x ' <<< "$night_off_log" || \
+  fail "night-light off no reseteó la rampa con gammastep -x: $night_off_log"
+grep -q '^pkill .*waybar' <<< "$night_off_log" || \
+  fail "night-light off no refrescó waybar mediante señal: $night_off_log"
 # The Waybar bluetooth icon stays native; a click opens bluetui in the
 # floating terminal through the terminal helper.
 waybar_modules="$TARGET/.config/waybar/modules.json"
