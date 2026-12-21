@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # shellcheck source=/dev/null
 source "$HOME/.local/lib/mangowm/common"
 
-if mangowm_is_media_active; then
+if mangowm_is_idle_inhibited || mangowm_is_media_active; then
   exit 0
 fi
 
