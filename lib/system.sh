@@ -23,8 +23,9 @@ Capa opcional de sistema (Ly, tema de Limine, DNS-over-TLS). Escribe en /etc y
   --install   Instala el paquete ly (si Ly está elegido) con el backend de paquetes del repositorio.
 
 Opciones del instalador: -a/--all, -l/--ly, -b/--limine, -d/--dns,
--p/--provider NOMBRE, --custom ENDPOINTS, -t/--theme ACENTO, -n/--dry-run
-(ver layers/system/README.es.md).
+-p/--provider NOMBRE, --custom ENDPOINTS, -t/--theme ID, -n/--dry-run
+(ver layers/system/README.es.md). Si se omite -t al configurar Ly o Limine,
+se usa el tema activo de dotfiles-theme cuando existe.
 EOF
   else
     cat <<EOF
@@ -41,8 +42,9 @@ Optional system layer (Ly, Limine theme, DNS-over-TLS). It writes to /etc and
   --install   Install the ly package (when Ly is selected) with the repository's package backend.
 
 Installer options: -a/--all, -l/--ly, -b/--limine, -d/--dns,
--p/--provider NAME, --custom ENDPOINTS, -t/--theme ACCENT, -n/--dry-run
-(see layers/system/README.md).
+-p/--provider NAME, --custom ENDPOINTS, -t/--theme ID, -n/--dry-run
+(see layers/system/README.md). When -t is omitted for Ly or Limine, the
+active dotfiles-theme selection is passed when available.
 EOF
   fi
 }
@@ -68,7 +70,8 @@ system_packages() {
 }
 
 cmd_system() {
-  local subcommand=setup arg dry_run=0 install=0 components=0 ly=0 status=0 setup_options=0
+  local subcommand=setup arg dry_run=0 install=0 components=0 ly=0 limine=0 theme_explicit=0 status=0 setup_options=0
+  local selected_theme=''
   local -a installer_args=() recorded=()
   local -A saved=()
 
@@ -128,18 +131,36 @@ cmd_system() {
         dry_run=1
         installer_args+=("$arg")
         ;;
-      -a|--all|-l|--ly)
+      -a|--all)
+        components=1 ly=1 limine=1
+        installer_args+=("$arg")
+        recorded+=("$arg")
+        ;;
+      -l|--ly)
         components=1 ly=1
         installer_args+=("$arg")
         recorded+=("$arg")
         ;;
-      -b|--limine|-d|--dns)
+      -b|--limine)
+        components=1 limine=1
+        installer_args+=("$arg")
+        recorded+=("$arg")
+        ;;
+      -d|--dns)
         components=1
         installer_args+=("$arg")
         recorded+=("$arg")
         ;;
-      -p|--provider|-t|--theme)
+      -p|--provider)
         require_option_value "$arg" "${2-}"
+        installer_args+=("$arg" "$2")
+        recorded+=("$arg" "$2")
+        shift 2
+        continue
+        ;;
+      -t|--theme)
+        require_option_value "$arg" "${2-}"
+        theme_explicit=1
         installer_args+=("$arg" "$2")
         recorded+=("$arg" "$2")
         shift 2
@@ -179,6 +200,18 @@ cmd_system() {
     fi
     "$SYSTEM_LAYER_DIR/install.sh" doctor --lang "${DOTFILES_LANG:-en}"
     return
+  fi
+
+  # Resolve the user's selected theme before sudo drops HOME / XDG_STATE_HOME.
+  if (( theme_explicit == 0 && (ly == 1 || limine == 1 || components == 0) )); then
+    local theme_state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/theme/selected"
+    if [[ -r "$theme_state" ]]; then
+      selected_theme=$(<"$theme_state")
+      if [[ "$selected_theme" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && \
+            -r "$REPO_ROOT/themes/palettes/${selected_theme}.conf" ]]; then
+        installer_args+=("-t" "$selected_theme")
+      fi
+    fi
   fi
 
   # The package is only needed when Ly can be part of the selection.

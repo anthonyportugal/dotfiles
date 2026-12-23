@@ -29,7 +29,7 @@ INSTALL_LY=false
 INSTALL_LIMINE=false
 INSTALL_DNS=false
 
-THEME_NAME="mauve"
+THEME_NAME=""
 PROVIDER_NAME="quad9"
 CUSTOM_ENDPOINTS=""
 DRY_RUN=false
@@ -96,7 +96,7 @@ Selección de Componentes (Componible):
 Opciones de Configuración:
   -p, --provider <nombre> Proveedor DoT: quad9 (default), cloudflare, cloudflare-security, adguard, mullvad, custom
   --custom <endpoints>    Endpoints DoT personalizados (ej. "45.90.28.0#your-id.dns.nextdns.io")
-  -t, --theme <nombre>    Acento de tema para Limine: mauve (default), pink, blue
+  -t, --theme <id>        Paleta de themes/palettes/ para Ly y Limine (o mauve, pink, blue)
   -n, --dry-run           Simula instalaciones sin escribir en disco
   -c, --check             Audita el estado actual de Ly, Limine y DNS-over-TLS
   --lang <en|es>          Idioma de la interfaz interactiva (default: en)
@@ -123,7 +123,7 @@ Component Selection (Composable):
 Configuration Options:
   -p, --provider <name>   DNS-over-TLS provider: quad9 (default), cloudflare, cloudflare-security, adguard, mullvad, custom
   --custom <endpoints>    Custom DoT endpoints (e.g. "45.90.28.0#your-id.dns.nextdns.io")
-  -t, --theme <name>      Theme accent for Limine: mauve (default), pink, blue
+  -t, --theme <id>        Palette id from themes/palettes/ for Ly and Limine (or mauve, pink, blue)
   -n, --dry-run           Simulate installations without writing to disk
   -c, --check             Audit current state of Ly, Limine, and DNS-over-TLS
   --lang <en|es>          Language for interactive menu (default: en)
@@ -177,6 +177,11 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -t|--theme)
+            if [[ $# -lt 2 || -z "$2" ]]; then
+                log_error "$(_t "Missing value for $1" "Falta el valor para $1")"
+                usage
+                exit 1
+            fi
             THEME_NAME="$2"
             shift 2
             ;;
@@ -225,9 +230,11 @@ printf '%b\n' "${RESET}"
 # Run check mode if requested
 if [[ "${CHECK_ONLY}" == true ]]; then
     log_info "Running comprehensive system audit..."
-    "${LY_SETUP}" --check
+    CHECK_THEME_ARGS=()
+    [[ -n "${THEME_NAME}" ]] && CHECK_THEME_ARGS=("--theme" "${THEME_NAME}")
+    "${LY_SETUP}" --check "${CHECK_THEME_ARGS[@]}"
     printf "\n"
-    "${LIMINE_SETUP}" --check
+    "${LIMINE_SETUP}" --check "${CHECK_THEME_ARGS[@]}"
     printf "\n"
     "${DNS_SETUP}" --check
     exit 0
@@ -307,7 +314,10 @@ if [[ "${DRY_RUN}" == true ]]; then
     DNS_FLAGS+=("--dry-run")
 fi
 
-LIMINE_FLAGS+=("--theme" "${THEME_NAME}")
+if [[ -n "${THEME_NAME}" ]]; then
+    LY_FLAGS+=("--theme" "${THEME_NAME}")
+    LIMINE_FLAGS+=("--theme" "${THEME_NAME}")
+fi
 
 if [[ -n "${PROVIDER_NAME}" ]]; then
     DNS_FLAGS+=("--provider" "${PROVIDER_NAME}")

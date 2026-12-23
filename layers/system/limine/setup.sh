@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Limine Bootloader - Catppuccin Mocha Palette Injector
+# Limine Bootloader - Theme Palette Injector
 # ==============================================================================
-# Safely and idempotently applies the Catppuccin Mocha theme to limine.conf
-# without altering kernel definitions, initramfs, UUIDs, or boot parameters.
+# Safely and idempotently applies a palette from themes/palettes/<id>.conf to
+# limine.conf without altering kernel definitions, initramfs, UUIDs, or boot
+# parameters. Creates a backup only when the resulting file actually changes.
 # ==============================================================================
 
 set -euo pipefail
@@ -17,13 +18,26 @@ RED='\033[0;31m'
 RESET='\033[0m'
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-THEMES_DIR="${SCRIPT_DIR}/themes"
+# shellcheck source=SCRIPTDIR/../palette.sh
+source "${SCRIPT_DIR}/../palette.sh"
+# DOTFILES_LIMINE_BOOT_DIR only lets the test suite point at a scratch /boot.
+BOOT_DIR="${DOTFILES_LIMINE_BOOT_DIR:-/boot}"
 
-THEME_NAME="mauve"
+THEME_NAME="${SYSTEM_DEFAULT_THEME}"
+THEME_EXPLICIT=false
 CUSTOM_CONFIG_PATH=""
 DRY_RUN=false
 CHECK_ONLY=false
 AUTO_ENROLL=false
+TMP_CLEAN=""
+TMP_FINAL=""
+
+cleanup_tmp() {
+    [[ -n "${TMP_CLEAN}" ]] && rm -f -- "${TMP_CLEAN}"
+    [[ -n "${TMP_FINAL}" ]] && rm -f -- "${TMP_FINAL}"
+    return 0
+}
+trap cleanup_tmp EXIT
 
 log_info()    { printf "${BLUE}[INFO]${RESET} %s\n" "$*"; }
 log_success() { printf "${GREEN}[OK]${RESET}   %s\n" "$*"; }
@@ -35,7 +49,7 @@ usage() {
 Usage: sudo $(basename "$0") [OPTIONS]
 
 Options:
-  -t, --theme <name>    Theme accent to apply: mauve (default), pink, blue
+  -t, --theme <id>      Palette id from themes/palettes/ (or legacy: mauve, pink, blue)
   -c, --config <path>   Explicit path to limine.conf
   -n, --dry-run         Simulate actions without modifying files
   -k, --check           Audit current Limine configuration and bootloader files
@@ -43,10 +57,11 @@ Options:
   -h, --help            Show this help message
 
 Description:
-  Applies the official Catppuccin Mocha palette to Limine's limine.conf.
+  Renders and applies a palette from themes/palettes/<id>.conf (default:
+  catppuccin-mocha-mauve) to Limine's limine.conf.
   The script automatically locates the active configuration file in /boot,
-  preserves an automatic timestamped backup (.bak_YYYYMMDD_HHMMSS), and
-  injects the theme headers non-destructively.
+  creates a timestamped backup (.bak_YYYYMMDD_HHMMSS) only when the file
+  changes, and injects the theme headers non-destructively.
 USAGE
 }
 
@@ -54,10 +69,21 @@ USAGE
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -t|--theme)
+            if [[ $# -lt 2 || -z "$2" ]]; then
+                log_error "Missing value for $1"
+                usage
+                exit 1
+            fi
             THEME_NAME="$2"
+            THEME_EXPLICIT=true
             shift 2
             ;;
         -c|--config)
+            if [[ $# -lt 2 || -z "$2" ]]; then
+                log_error "Missing value for $1"
+                usage
+                exit 1
+            fi
             CUSTOM_CONFIG_PATH="$2"
             shift 2
             ;;
@@ -86,22 +112,54 @@ while [[ $# -gt 0 ]]; do
 done
 
 printf '%b\n' "${BOLD}================================================================${RESET}"
-printf '%b\n' "${BOLD}       Limine Bootloader - Catppuccin Mocha Palette Injector    ${RESET}"
+printf '%b\n' "${BOLD}             Limine Bootloader - Theme Injector                 ${RESET}"
 printf '%b\n\n' "${BOLD}================================================================${RESET}"
 
-# Validate selected theme
-THEME_FILE="${THEMES_DIR}/catppuccin-mocha-${THEME_NAME}.conf"
-if [[ ! -f "${THEME_FILE}" ]]; then
-    # Fallback check directly in limine directory
-    if [[ -f "${SCRIPT_DIR}/catppuccin-mocha-${THEME_NAME}.conf" ]]; then
-        THEME_FILE="${SCRIPT_DIR}/catppuccin-mocha-${THEME_NAME}.conf"
-    elif [[ -f "${SCRIPT_DIR}/catppuccin-mocha.conf" && "${THEME_NAME}" == "mauve" ]]; then
-        THEME_FILE="${SCRIPT_DIR}/catppuccin-mocha.conf"
-    else
-        log_error "Theme '${THEME_NAME}' not found. Available variants: mauve, pink, blue"
-        exit 1
-    fi
+if ! system_load_palette "${THEME_NAME}"; then
+    log_error "Could not load palette '${THEME_NAME}'."
+    exit 1
 fi
+
+render_limine_theme() {
+    local bg fg surface_strong accent
+    local red green yellow blue magenta cyan
+    local b_red b_green b_yellow b_blue b_magenta b_cyan b_white
+
+    bg="$(system_color_raw background lower)"
+    fg="$(system_color_raw foreground lower)"
+    surface_strong="$(system_color_raw surface_strong lower)"
+    accent="$(system_color_raw accent lower)"
+
+    red="$(system_color_raw ansi_red lower)"
+    green="$(system_color_raw ansi_green lower)"
+    yellow="$(system_color_raw ansi_yellow lower)"
+    blue="$(system_color_raw ansi_blue lower)"
+    magenta="$(system_color_raw ansi_magenta lower)"
+    cyan="$(system_color_raw ansi_cyan lower)"
+
+    b_red="$(system_color_raw ansi_bright_red lower)"
+    b_green="$(system_color_raw ansi_bright_green lower)"
+    b_yellow="$(system_color_raw ansi_bright_yellow lower)"
+    b_blue="$(system_color_raw ansi_bright_blue lower)"
+    b_magenta="$(system_color_raw ansi_bright_magenta lower)"
+    b_cyan="$(system_color_raw ansi_bright_cyan lower)"
+    b_white="$(system_color_raw ansi_bright_white lower)"
+
+    cat <<EOF
+# === DOTFILES THEME START (${SYSTEM_THEME_ID}) ===
+# Palette: ${SYSTEM_THEME_ID}
+term_palette: ${bg};${red};${green};${yellow};${blue};${magenta};${cyan};${fg}
+term_palette_bright: ${surface_strong};${b_red};${b_green};${b_yellow};${b_blue};${b_magenta};${b_cyan};${b_white}
+term_background: ${bg}
+term_foreground: ${fg}
+term_background_bright: ${surface_strong}
+term_foreground_bright: ${fg}
+interface_branding_color: ${accent}
+interface_help_color: ${accent}
+interface_help_color_bright: ${accent}
+# === DOTFILES THEME END ===
+EOF
+}
 
 # Function to detect limine.conf location
 find_limine_config() {
@@ -116,12 +174,12 @@ find_limine_config() {
     fi
 
     local candidates=(
-        "/boot/limine.conf"
-        "/boot/limine/limine.conf"
-        "/boot/efi/limine.conf"
-        "/boot/efi/limine/limine.conf"
-        "/boot/EFI/limine/limine.conf"
-        "/boot/EFI/BOOT/limine.conf"
+        "${BOOT_DIR}/limine.conf"
+        "${BOOT_DIR}/limine/limine.conf"
+        "${BOOT_DIR}/efi/limine.conf"
+        "${BOOT_DIR}/efi/limine/limine.conf"
+        "${BOOT_DIR}/EFI/limine/limine.conf"
+        "${BOOT_DIR}/EFI/BOOT/limine.conf"
     )
 
     for path in "${candidates[@]}"; do
@@ -149,13 +207,26 @@ if [[ "${CHECK_ONLY}" == true ]]; then
 
     if [[ -n "${TARGET_CONFIG}" && -f "${TARGET_CONFIG}" ]]; then
         log_success "Active limine.conf found at: ${TARGET_CONFIG}"
-        if grep -q "1e1e2e" "${TARGET_CONFIG}" 2>/dev/null; then
-            log_success "Catppuccin Mocha theme appears to be already present in ${TARGET_CONFIG}."
+        if [[ "${THEME_EXPLICIT}" == true ]]; then
+            local_bg="$(system_color_raw background lower)"
+            if grep -q "# === DOTFILES THEME START (${SYSTEM_THEME_ID}) ===" "${TARGET_CONFIG}" 2>/dev/null; then
+                log_success "Theme '${SYSTEM_THEME_ID}' is already applied in ${TARGET_CONFIG}."
+            elif grep -qi "^term_background: ${local_bg}$" "${TARGET_CONFIG}" 2>/dev/null; then
+                log_success "Background matching '${SYSTEM_THEME_ID}' found in ${TARGET_CONFIG}."
+            else
+                log_info "Configured theme in ${TARGET_CONFIG} differs from '${SYSTEM_THEME_ID}'."
+            fi
+        elif grep -q '# === DOTFILES THEME START (' "${TARGET_CONFIG}" 2>/dev/null; then
+            log_info "Configured theme: $(grep -m1 '# === DOTFILES THEME START (' "${TARGET_CONFIG}" | sed -E 's/.*\(([^)]+)\).*/\1/')"
+        elif grep -q '# === CATPPUCCIN THEME START ===' "${TARGET_CONFIG}" 2>/dev/null; then
+            log_info "Legacy Catppuccin theme block detected in ${TARGET_CONFIG}."
         else
             log_info "Configuration found, but default/other colors are currently used."
         fi
+    elif [[ -z "${CUSTOM_CONFIG_PATH}" && "$(id -u)" -ne 0 && -d "${BOOT_DIR}" && ! -x "${BOOT_DIR}" ]]; then
+        log_info "Cannot inspect ${BOOT_DIR} without root privileges. Run 'sudo $0 --check' to audit limine.conf."
     else
-        log_warn "No limine.conf detected in standard /boot locations."
+        log_warn "No limine.conf detected in standard ${BOOT_DIR} locations."
     fi
     exit 0
 fi
@@ -171,8 +242,12 @@ fi
 
 if [[ -z "${TARGET_CONFIG}" ]]; then
     if [[ "${DRY_RUN}" == true ]]; then
-        log_warn "[DRY-RUN] No active limine.conf found in standard /boot locations on this machine."
-        log_info "[DRY-RUN] On a machine with Limine installed, it will automatically detect and patch /boot/limine.conf."
+        if [[ -z "${CUSTOM_CONFIG_PATH}" && "$(id -u)" -ne 0 && -d "${BOOT_DIR}" && ! -x "${BOOT_DIR}" ]]; then
+            log_info "[DRY-RUN] Cannot inspect ${BOOT_DIR} without root privileges. Run with sudo to preview or apply limine.conf."
+        else
+            log_warn "[DRY-RUN] No active limine.conf found in standard ${BOOT_DIR} locations on this machine."
+            log_info "[DRY-RUN] On a machine with Limine installed, it will automatically detect and patch ${BOOT_DIR}/limine.conf."
+        fi
         exit 0
     fi
     log_error "Could not find 'limine.conf' in any standard /boot location."
@@ -182,32 +257,15 @@ if [[ -z "${TARGET_CONFIG}" ]]; then
 fi
 
 log_info "Target configuration: ${TARGET_CONFIG}"
-log_info "Selected theme accent: ${THEME_NAME} (${THEME_FILE})"
+log_info "Selected theme: ${SYSTEM_THEME_ID} (${SYSTEM_PALETTE_FILE})"
 
-# Dry-run preview
-if [[ "${DRY_RUN}" == true ]]; then
-    log_info "[DRY-RUN] Target file: ${TARGET_CONFIG}"
-    log_info "[DRY-RUN] Would create backup: ${TARGET_CONFIG}.bak_$(date +%Y%m%d_%H%M%S)"
-    log_info "[DRY-RUN] Theme block to inject:"
-    printf "\n%s\n" "--- THEME PREVIEW ---"
-    cat "${THEME_FILE}"
-    printf "%s\n\n" "--- END THEME PREVIEW ---"
-    log_success "[DRY-RUN] Simulation completed. No boot files modified."
-    exit 0
-fi
-
-# Create timestamped backup
-BACKUP_FILE="${TARGET_CONFIG}.bak_$(date +%Y%m%d_%H%M%S)"
-log_info "Creating safety backup: ${BACKUP_FILE}"
-cp -a "${TARGET_CONFIG}" "${BACKUP_FILE}"
-log_success "Backup verified."
-
-# Safely inject theme
+# Build candidate file before deciding whether a backup is needed
 TMP_CLEAN="$(mktemp)"
 TMP_FINAL="$(mktemp)"
 
-# Remove any existing Catppuccin block or legacy standalone term_* color options
+# Remove any existing theme block (new or legacy Catppuccin) or standalone color options
 sed -e '/# === CATPPUCCIN THEME START ===/,/# === CATPPUCCIN THEME END ===/d' \
+    -e '/# === DOTFILES THEME START/,/# === DOTFILES THEME END ===/d' \
     -e '/^[[:space:]]*term_palette[[:space:]]*:/d' \
     -e '/^[[:space:]]*term_palette_bright[[:space:]]*:/d' \
     -e '/^[[:space:]]*term_background[[:space:]]*:/d' \
@@ -219,21 +277,46 @@ sed -e '/# === CATPPUCCIN THEME START ===/,/# === CATPPUCCIN THEME END ===/d' \
     -e '/^[[:space:]]*interface_help_color_bright[[:space:]]*:/d' \
     "${TARGET_CONFIG}" > "${TMP_CLEAN}"
 
-# Construct new limine.conf with theme header
 {
-    echo "# === CATPPUCCIN THEME START ==="
-    cat "${THEME_FILE}"
-    echo "# === CATPPUCCIN THEME END ==="
+    render_limine_theme
     echo ""
     sed '/./,$!d' "${TMP_CLEAN}"
 } > "${TMP_FINAL}"
 
+# Dry-run preview
+if [[ "${DRY_RUN}" == true ]]; then
+    log_info "[DRY-RUN] Target file: ${TARGET_CONFIG}"
+    if cmp -s "${TMP_FINAL}" "${TARGET_CONFIG}"; then
+        log_success "[DRY-RUN] No changes needed for ${TARGET_CONFIG} (no backup would be created)."
+    else
+        log_info "[DRY-RUN] Would create backup: ${TARGET_CONFIG}.bak_$(date +%Y%m%d_%H%M%S)"
+    fi
+    log_info "[DRY-RUN] Theme block to inject:"
+    printf "\n%s\n" "--- THEME PREVIEW ---"
+    render_limine_theme
+    printf "%s\n\n" "--- END THEME PREVIEW ---"
+    log_success "[DRY-RUN] Simulation completed. No boot files modified."
+    exit 0
+fi
+
+# Skip backup and overwrite when the rendered configuration is unchanged
+if cmp -s "${TMP_FINAL}" "${TARGET_CONFIG}"; then
+    log_success "Unchanged: ${TARGET_CONFIG} (no backup created)."
+    printf '%b\n' "\n${GREEN}${BOLD}✓ Limine bootloader theme is already up to date!${RESET}"
+    exit 0
+fi
+
+# Create timestamped backup only when limine.conf changes
+BACKUP_FILE="${TARGET_CONFIG}.bak_$(date +%Y%m%d_%H%M%S)"
+log_info "Creating safety backup: ${BACKUP_FILE}"
+cp -a "${TARGET_CONFIG}" "${BACKUP_FILE}"
+log_success "Backup verified."
+
 # Overwrite target configuration
 cp "${TMP_FINAL}" "${TARGET_CONFIG}"
 chmod 0644 "${TARGET_CONFIG}"
-rm -f "${TMP_CLEAN}" "${TMP_FINAL}"
 
-log_success "Catppuccin Mocha theme applied cleanly to ${TARGET_CONFIG}."
+log_success "Theme '${SYSTEM_THEME_ID}' applied cleanly to ${TARGET_CONFIG}."
 
 # Secure Boot check for CachyOS / Limine 11.2+
 if command -v limine-enroll-config >/dev/null 2>&1; then

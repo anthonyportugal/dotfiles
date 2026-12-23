@@ -111,6 +111,19 @@ run_system setup --dns --custom '45.90.28.0#secret-id.dns.nextdns.io' --target "
 ! grep -q 'secret-id' "$RECEIPT" || fail "el recibo guardó los endpoints DoT personalizados"
 grep -Fxq 'SYSTEM_ARGS="--dns --custom"' "$RECEIPT" || fail "recibo inesperado con --custom: $(<"$RECEIPT")"
 
+# When a theme is selected in dotfiles-theme state, system forwards -t before
+# sudo drops HOME without pinning it into the receipt.
+rm -f -- "$SUDO_LOG"
+mkdir -p "$H/.local/state/dotfiles/theme"
+printf 'sanctuary-compline-amber\n' > "$H/.local/state/dotfiles/theme/selected"
+output=$(run_system setup --ly --dry-run --target "$H" 2>&1) || fail "system setup --ly --dry-run falló: $output"
+[[ "$output" == *'sanctuary-compline-amber'* ]] || fail "system setup --ly --dry-run no usó el tema activo: $output"
+run_system setup --ly --target "$H" >/dev/null 2>&1 || fail "system setup --ly falló"
+[[ "$(<"$SUDO_LOG")" == "$INSTALLER --ly -t sanctuary-compline-amber --lang en" ]] || \
+  fail "system no reenvió el tema activo a sudo: $(<"$SUDO_LOG")"
+grep -Fxq 'SYSTEM_ARGS="--ly"' "$RECEIPT" || fail "el recibo no debería fijar el tema implícito: $(<"$RECEIPT")"
+rm -f -- "$H/.local/state/dotfiles/theme/selected"
+
 # The profile commands never run the system layer.
 rm -f -- "$SUDO_LOG"
 PATH="$FAKE_BIN:/usr/bin:/bin" HOME="$H" "$DOTFILES" bootstrap --profile core --stow-only --target "$H" >/dev/null 2>&1 || true
