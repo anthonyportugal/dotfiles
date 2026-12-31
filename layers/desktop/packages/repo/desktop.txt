@@ -5,6 +5,7 @@ glib2
 gnome-themes-extra
 gsettings-desktop-schemas
 gvfs
+gvfs-mtp
 imv
 mpv
 mpv-mpris
